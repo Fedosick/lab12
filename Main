@@ -1,0 +1,112 @@
+public class Main {
+    private static final int THREADS = 10;
+    private static final int INCREMENTS = 1000;
+
+    public static void main(String[] args) throws InterruptedException {
+        runThreadSubclassDemo();
+        runRunnableDemo();
+        runSynchronizedCounterDemo();
+        runLockCounterDemo();
+        runBankDemo();
+        runIndependentWork();
+    }
+
+    private static void runThreadSubclassDemo() throws InterruptedException {
+        System.out.println("\n=== 1. Наследование Thread ===");
+        Thread[] threads = {
+            new MyThread("Поток-1"), new MyThread("Поток-2"), new MyThread("Поток-3")
+        };
+        startAndJoin(threads);
+    }
+
+    private static void runRunnableDemo() throws InterruptedException {
+        System.out.println("\n=== 2. Интерфейс Runnable ===");
+        Thread[] threads = {
+            new Thread(new MyRunnable(), "Runnable-1"),
+            new Thread(new MyRunnable(), "Runnable-2"),
+            new Thread(new MyRunnable(), "Runnable-3")
+        };
+        startAndJoin(threads);
+    }
+
+    private static void runSynchronizedCounterDemo() throws InterruptedException {
+        System.out.println("\n=== 3. Счётчик synchronized ===");
+        Counter counter = new Counter();
+        Thread[] threads = new Thread[THREADS];
+        for (int i = 0; i < THREADS; i++) {
+            threads[i] = new Thread(() -> {
+                for (int j = 0; j < INCREMENTS; j++) counter.increment();
+            }, "Counter-" + (i + 1));
+        }
+        startAndJoin(threads);
+        System.out.println("Ожидаемое значение: 10000; фактическое: " + counter.getCount());
+    }
+
+    private static void runLockCounterDemo() throws InterruptedException {
+        System.out.println("\n=== 4. Счётчик ReentrantLock ===");
+        LockCounter counter = new LockCounter();
+        Thread[] threads = new Thread[THREADS];
+        for (int i = 0; i < THREADS; i++) {
+            threads[i] = new Thread(() -> {
+                for (int j = 0; j < INCREMENTS; j++) counter.increment();
+            }, "LockCounter-" + (i + 1));
+        }
+        startAndJoin(threads);
+        System.out.println("Ожидаемое значение: 10000; фактическое: " + counter.getCount());
+    }
+
+    private static void runBankDemo() throws InterruptedException {
+        System.out.println("\n=== 5. Банковский счёт ===");
+        BankAccount account = new BankAccount(1000);
+        Thread deposit = new DepositThread(account, 200, "Пополнение");
+        Thread withdraw = new WithdrawThread(account, 100, "Снятие");
+        startAndJoin(new Thread[]{deposit, withdraw});
+        System.out.println("Итоговый баланс: " + account.getBalance() + " (ожидается 1100)");
+        System.out.println("Проверка отказа при недостатке средств: " + account.withdraw(5000));
+    }
+
+    private static void runIndependentWork() throws InterruptedException {
+        System.out.println("\n=== 6. Самостоятельная работа: synchronized и AtomicInteger ===");
+        for (int trial = 1; trial <= 3; trial++) {
+            int syncResult = runSyncExperiment(10, 1000);
+            int atomicResult = runAtomicExperiment(10, 1000);
+            System.out.printf("Повтор %d: synchronized — ожидается 10000, получено %d; AtomicInteger — ожидается 10000, получено %d%n",
+                    trial, syncResult, atomicResult);
+        }
+        int syncSmall = runSyncExperiment(3, 7);
+        int atomicSmall = runAtomicExperiment(3, 7);
+        System.out.println("Проверка 3 × 7: synchronized = " + syncSmall + ", AtomicInteger = " + atomicSmall + " (ожидается 21)");
+        int syncFresh = runSyncExperiment(10, 1000);
+        int atomicFresh = runAtomicExperiment(10, 1000);
+        System.out.println("Новый объект счётчика: synchronized = " + syncFresh + ", AtomicInteger = " + atomicFresh + " (накопления нет)");
+    }
+
+    private static int runSyncExperiment(int threadCount, int increments) throws InterruptedException {
+        Counter counter = new Counter();
+        Thread[] threads = new Thread[threadCount];
+        for (int i = 0; i < threadCount; i++) {
+            threads[i] = new Thread(() -> {
+                for (int j = 0; j < increments; j++) counter.increment();
+            });
+        }
+        startAndJoin(threads);
+        return counter.getCount();
+    }
+
+    private static int runAtomicExperiment(int threadCount, int increments) throws InterruptedException {
+        AtomicCounter counter = new AtomicCounter();
+        Thread[] threads = new Thread[threadCount];
+        for (int i = 0; i < threadCount; i++) {
+            threads[i] = new Thread(() -> {
+                for (int j = 0; j < increments; j++) counter.increment();
+            });
+        }
+        startAndJoin(threads);
+        return counter.getCount();
+    }
+
+    private static void startAndJoin(Thread[] threads) throws InterruptedException {
+        for (Thread thread : threads) thread.start();
+        for (Thread thread : threads) thread.join();
+    }
+}
