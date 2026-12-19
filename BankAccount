@@ -1,0 +1,29 @@
+public class BankAccount {
+    private int balance;
+
+    public BankAccount(int initialBalance) {
+        if (initialBalance < 0) throw new IllegalArgumentException("Начальный баланс не может быть отрицательным");
+        this.balance = initialBalance;
+    }
+
+    public synchronized boolean deposit(int amount) {
+        if (amount <= 0) return false;
+        balance += amount;
+        System.out.println("Пополнение: +" + amount + ", баланс = " + balance);
+        return true;
+    }
+
+    public synchronized boolean withdraw(int amount) {
+        if (amount <= 0 || amount > balance) {
+            System.out.println("Списание " + amount + " отклонено, баланс = " + balance);
+            return false;
+        }
+        balance -= amount;
+        System.out.println("Списание: -" + amount + ", баланс = " + balance);
+        return true;
+    }
+
+    public synchronized int getBalance() {
+        return balance;
+    }
+}
